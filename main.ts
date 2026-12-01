@@ -6,7 +6,7 @@
 // to entry.txt in the output directory. It reads no input, opens no
 // files and makes no network calls: the line below is the whole entry.
 
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 // The fortune: attention is the currency a 2026 life spends all day —
@@ -44,6 +44,14 @@ function main(): void {
   mkdirSync(outDir, { recursive: true });
   const target = join(outDir, "entry.txt");
   writeFileSync(target, `${FORTUNE}\n`, "utf8");
+  // Read the file back and gate what actually landed on disk, so a
+  // write that was truncated or re-encoded fails here instead of at
+  // the scorer.
+  const landed = readFileSync(target, "utf8").replace(/\n$/, "");
+  if (landed !== FORTUNE) {
+    throw new Error("the file on disk does not hold the fortune as written");
+  }
+  checkGate(landed);
   process.stdout.write(
     `wrote ${countChars(FORTUNE)} characters to ${target}\n`,
   );
